@@ -37,7 +37,7 @@ public final class LookupCandidatesPanelTest {
                 check(panel.isVisible() && choices.getSelectedIndex() == 2 && open.isEnabled(), "Failed navigation retains the chosen candidate for retry");
                 canSave.set(true); open.doClick();
                 check(displayed[0].word().equals("axis paper") && history.recent().equals(List.of("axis paper")), "Explicit choice follows the normal note-safe navigation/history path");
-                for (int width : new int[]{340, 440, 640}) render(panel, width, output.resolve("lookup-candidates-" + width + ".png"));
+                for (int width : new int[]{260, 340, 440, 640}) render(panel, width, output.resolve("lookup-candidates-" + width + ".png"));
                 ((JButton) named(panel, "lookup-candidate-dismiss")).doClick();
                 check(!panel.isVisible() && displayed[0].word().equals("axis paper"), "Dismissal only hides candidates and preserves the current entry");
                 panel.showCandidates(resolver.resolve("axes paper"));
@@ -45,7 +45,7 @@ public final class LookupCandidatesPanelTest {
                 check(Window.getWindows().length == 0, "No window created during integration or rendering");
             } catch (Exception failure) { throw new RuntimeException(failure); }
         });
-        System.out.println("PASS: " + assertions + " candidate panel/note-history assertions; widths 340/440/640; no windows");
+        System.out.println("PASS: " + assertions + " candidate panel/note-history assertions; widths 260/340/440/640; no windows");
     }
     private static void render(JPanel panel, int width, Path file) throws Exception {
         panel.setSize(width, panel.getPreferredSize().height); layout(panel);

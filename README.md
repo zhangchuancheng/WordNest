@@ -2,11 +2,17 @@
 
 面向 Windows 的离线英汉查词与生词本。阅读时复制英文单词或简短词组，即可查询收录的中文释义、音标和英文解释；还可切换“例句、派生、词根、近义词”四个学习分页，记录自己的例句、分轮复习，并使用本机英文语音朗读。
 
-当前版本：**0.7.5**。使用 Java 17 / Swing，合并后内置 ECDICT **3,403,176 条词条**。推荐双语例句开始提供逐句核对的目标词词性与中文译法；历史容量设置、托盘中文菜单、短语与词形查询、分轮复习、本机朗读和收藏恢复继续保留。日常使用不需要账号、API Key 或联网服务。
+当前本地版本：**0.7.6**，新增“简洁模式 / 完整模式”切换。使用 Java 17 / Swing，合并后内置 ECDICT **3,403,176 条词条**。推荐双语例句提供已逐句核对的目标词词性与中文译法；历史容量设置、托盘中文菜单、短语与词形查询、分轮复习、本机朗读和收藏恢复继续保留。日常使用不需要账号、API Key 或联网服务。
+
+点击窗口顶部的 **“简洁模式”**，即可缩为约 360×420 的查询小窗：保留输入框、置顶和复制查词，仅展示当前单词与词库收录的全部中文释义。释义自动换行，可滚动、选中复制；不会截成摘要。点击 **“完整模式”** 返回原窗口大小与最大化状态，继续查看例句、词源和个人笔记。
+
+两种模式共用当前查询与历史。切换前先保存正在编辑的个人例句，保存失败时保留原界面。程序会记住上次使用的模式；两种模式各自的窗口位置、尺寸在本次运行中保留。0.7.6 是本地构建，位于 `releases/v0.7.6/`，尚未发布到 GitHub。
+
+[简洁查询界面预览](docs/compact-preview.png)（Swing 控件离屏绘制）。
 
 原项目及 GitHub 仓库名仍为 WordNest，个人数据目录也沿用此名以兼容旧版。项目创建与维护：[zhangchuancheng](https://github.com/zhangchuancheng)。第三方词库、语料与界面库保留各自作者署名及许可，见 [第三方说明](THIRD_PARTY_NOTICES.md)。
 
-[下载词巢 0.7.5 便携版](https://github.com/zhangchuancheng/WordNest/releases/tag/v0.7.5) · [查看版本记录](CHANGELOG.md) · [反馈问题](https://github.com/zhangchuancheng/WordNest/issues)
+[下载已发布的 0.7.5 便携版](https://github.com/zhangchuancheng/WordNest/releases/tag/v0.7.5) · [查看版本记录](CHANGELOG.md) · [反馈问题](https://github.com/zhangchuancheng/WordNest/issues)
 
 ![WordNest 0.7.0 扩充词库、本机朗读与查词正文](docs/ui-preview.png)
 
@@ -216,12 +222,12 @@ ECDICT 基础 CSV 固定于提交 `bc015ed2e24a7abef49fc6dbbb7fe32c1dadaf8b`，�
 # 生成 Java 17+ 可运行的 JAR
 .\scripts\build.ps1 -JdkPath 'C:\Path\To\Your\JDK'
 
-# 生成 0.7.5 独立便携目录；不会安装到系统
+# 生成 0.7.6 独立便携目录；不会安装到系统
 .\scripts\build.ps1 `
   -JdkPath 'C:\Path\To\Your\JDK' `
   -RuntimePath 'C:\Path\To\Temurin-JRE-17' `
-  -BuildVariant v075 `
-  -PackageOutputPath 'C:\Path\To\词巢-Windows-0.7.5'
+  -BuildVariant v076 `
+  -PackageOutputPath 'C:\Path\To\词巢-Windows-0.7.6'
 ```
 
 第二条命令使用 `jpackage --type app-image`，输出 `词巢/词巢.exe`。`-RuntimePath` 指向包含 `bin/java.exe` 的合法可分发运行时。本次运行时为 Eclipse Temurin 17.0.20.1+1；开发机上的 Oracle JDK 只负责构建，不随包分发。

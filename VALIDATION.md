@@ -1,6 +1,18 @@
 # WordNest 验证记录
 
-当前发行 0.7.5：本版更名与句中用法检查见文末；此前版本的测试记录仅作历史参考，不视为本次重跑。
+当前本地构建 0.7.6：本次简洁查询检查见下方。已发布的 0.7.5 及此前记录保留作历史参考，不视为本次全部重跑。
+
+## 0.7.6 简洁查询（2026-10-24，本地构建）
+
+- 生产源码与全部测试源码以 `javac --release 17 -encoding UTF-8` 编译通过。运行检查使用候选便携包自带的 Eclipse Temurin 17.0.20.1 和 `-Djava.awt.headless=true -Xmx512m`，未使用个人数据目录。
+- `CompactDefinitionPanelTest`：1,218 项断言通过。使用真实词库的 release、get、set、tokenization、take into account，以及 80 行长释义和超长无空格词头，核对完整原文、260/334/480 像素宽度下换行、末行滚动可达、重新查词回到顶部和空释义提示。两种模式的按钮均检查了窄窗口下不重叠、不裁切。
+- `LookupWindowModeTest`：14 项断言通过。使用模拟窗口主机检查两套尺寸独立保存、完整模式最大化状态恢复、屏幕可用区域限制，以及例句保存失败时阻止切换。这是窗口状态逻辑检查，不等同于原生窗口验收。
+- 相关回归：`LookupCandidatesPanelTest` 22 项（新增 260 像素宽度）、`LookupSessionTest` 54 项、`LookupResolverBundledTest` 11 项、`WordDetailPanelTest` 8,026 项、`BackgroundControllerTest` 121 项全部通过；`ThemeTest` 通过。`WordNestPreview` 生成 9 张完整模式离屏预览。
+- 使用实际 `词巢.exe --self-check`：退出码 0，`status=PASS`、`app.version=0.7.6`、`headless=true`、`dictionary.entries=3403176`。EXE FileVersion 与 ProductVersion 均为 0.7.6；此入口在单实例、用户目录与主窗口初始化之前执行。
+- 简洁视图预览：`docs/compact-preview.png`。图片由实际 Swing 控件离屏绘制，不是正在运行的桌面窗口截图。
+- 本轮未打开应用窗口、操作剪贴板、注册托盘或更换安装版。实际 Windows 窗口切换、拖动、多屏和托盘行为尚未桌面验收。
+
+复现新增检查：先构建应用并编译 `tests/*.java`，classpath 使用候选包的 `app/wordnest.jar`、`app/lib/flatlaf-3.7.2.jar` 与测试类目录；以 headless 模式运行 `wordnest.LookupWindowModeTest` 和 `wordnest.CompactDefinitionPanelTest <预览输出目录>`，后者通过 `-Dwordnest.testCache=<隔离缓存目录>` 指定测试词库缓存。
 
 # WordNest 0.7.0 验证记录（2026-10-23）
 

@@ -26,6 +26,7 @@ WordNest-生词本*.csv
 /user-data/
 /local-data/
 /data-backup/
+/local-archive/
 
 # Local logs and operating-system metadata
 *.log

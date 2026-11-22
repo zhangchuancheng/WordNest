@@ -44,7 +44,8 @@ public final class WordNestPreview {
         JToggleButton library = Theme.toggle("生词本  2");
         JToggleButton pin = Theme.toggle("置顶"); pin.setSelected(true);
         JToggleButton watch = Theme.toggle("复制查词"); watch.setSelected(true);
-        root.add(new LookupToolbar(lookup, library, pin, watch, Theme.button("设置", false)), BorderLayout.NORTH);
+        root.add(new LookupToolbar(lookup, library, pin, watch, Theme.button("设置", false),
+                Theme.button("简洁模式", false)), BorderLayout.NORTH);
         JPanel page = Theme.panel(new BorderLayout(0, 12)); Theme.pad(page, 0, 18, 0, 18);
         JPanel searchRow = Theme.panel(new BorderLayout(8, 0));
         JTextField search = new JTextField(word); search.setFont(Theme.font(Font.PLAIN, 14));

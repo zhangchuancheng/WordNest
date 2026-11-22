@@ -36,6 +36,15 @@ final class MainWindow extends JFrame {
     private final LookupCandidatesPanel candidates = new LookupCandidatesPanel(value -> lookup(value, false));
     private final JTextField librarySearch = field("搜索收藏的单词或例句");
     private final JPanel details = Theme.panel(new BorderLayout());
+    private final CardLayout definitionViews = new CardLayout();
+    private final JPanel definitionPanel = Theme.panel(definitionViews);
+    private final CompactDefinitionPanel compactDefinitions = new CompactDefinitionPanel();
+    private final JButton viewMode = Theme.button("简洁模式", false);
+    private final JPanel fullStatusActions = Theme.panel(new BorderLayout());
+    private LookupToolbar toolbar;
+    private JPanel lookupContent;
+    private JPanel navigationAndSpeech;
+    private LookupWindowMode windowMode;
     private final CardLayout pages = new CardLayout();
     private final JPanel pagePanel = Theme.panel(pages);
     private final JToggleButton pin = Theme.toggle("置顶");
@@ -164,6 +173,34 @@ final class MainWindow extends JFrame {
         getRootPane().getActionMap().put("history-forward", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) { navigateHistory(true); }
         });
+        windowMode = new LookupWindowMode(new LookupWindowMode.Host() {
+            @Override public boolean flushNote() { return MainWindow.this.flushNote(); }
+            @Override public Rectangle bounds() { return getBounds(); }
+            @Override public int windowState() { return getExtendedState(); }
+            @Override public Rectangle workArea() {
+                Rectangle bounds = getGraphicsConfiguration().getBounds();
+                Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(getGraphicsConfiguration());
+                return new Rectangle(bounds.x + insets.left, bounds.y + insets.top,
+                        bounds.width - insets.left - insets.right, bounds.height - insets.top - insets.bottom);
+            }
+            @Override public void apply(boolean compact, Rectangle bounds, Dimension minimum, int state) {
+                applyLookupMode(compact, bounds, minimum, state);
+            }
+        });
+        viewMode.setName("lookup-view-mode");
+        viewMode.setToolTipText("在完整查词与小窗中文释义之间切换，保留当前单词");
+        viewMode.addActionListener(e -> {
+            if (modalOpen || !windowMode.toggle()) return;
+            settings.setProperty("lookup.compact", Boolean.toString(windowMode.isCompact()));
+            writeSettings();
+            search.requestFocusInWindow();
+        });
+        addComponentListener(new ComponentAdapter() {
+            @Override public void componentMoved(ComponentEvent e) { rememberWindowBounds(); }
+            @Override public void componentResized(ComponentEvent e) { rememberWindowBounds(); }
+            private void rememberWindowBounds() { windowMode.rememberBounds(getBounds(), getExtendedState()); }
+        });
+        if (Boolean.parseBoolean(settings.getProperty("lookup.compact", "false"))) windowMode.toggle();
         showEmpty("让阅读继续。", "正在准备本地词库，首次打开请稍候。", null);
         loadData();
     }
@@ -171,7 +208,25 @@ final class MainWindow extends JFrame {
     private JPanel header() {
         JButton help = Theme.button("设置", false); help.setFont(Theme.font(Font.PLAIN, 11));
         help.addActionListener(e -> showPreferences());
-        return new LookupToolbar(lookupTab, libraryTab, pin, watch, help);
+        toolbar = new LookupToolbar(lookupTab, libraryTab, pin, watch, help, viewMode);
+        return toolbar;
+    }
+
+    private void applyLookupMode(boolean compact, Rectangle bounds, Dimension minimum, int state) {
+        speech.stop();
+        setExtendedState(Frame.NORMAL);
+        toolbar.setCompact(compact);
+        navigationAndSpeech.setVisible(!compact);
+        footer.setVisible(!compact);
+        fullStatusActions.setVisible(!compact);
+        Theme.pad(lookupContent, 0, compact ? 12 : 18, 0, compact ? 12 : 18);
+        definitionViews.show(definitionPanel, compact ? "compact" : "full");
+        pages.show(pagePanel, "lookup"); lookupTab.setSelected(true);
+        setTitle(compact ? "词巢 · 简洁查询" : "词巢");
+        setMinimumSize(minimum);
+        setBounds(bounds);
+        if (state != Frame.NORMAL) setExtendedState(state);
+        revalidate(); repaint();
     }
 
     /** Explicit user restoration from the tray or a second EXE launch. */
@@ -266,6 +321,7 @@ final class MainWindow extends JFrame {
 
     private JPanel lookupPage() {
         JPanel p = Theme.panel(new BorderLayout(0, 12)); Theme.pad(p, 0, 18, 0, 18);
+        lookupContent = p;
         JPanel searchRow = Theme.panel(new BorderLayout(8, 0));
         searchRow.add(search, BorderLayout.CENTER);
         JButton go = Theme.button("查询", true); go.addActionListener(e -> lookup(search.getText(), false));
@@ -274,14 +330,17 @@ final class MainWindow extends JFrame {
         lookupControls.add(searchRow, BorderLayout.NORTH);
         lookupControls.add(candidates, BorderLayout.CENTER);
         navigation = new LookupNavigationBar(() -> navigateHistory(false), () -> navigateHistory(true), this::showHistory);
-        JPanel navigationAndSpeech = Theme.panel(new BorderLayout(0, 5));
+        navigationAndSpeech = Theme.panel(new BorderLayout(0, 5));
         navigationAndSpeech.add(navigation, BorderLayout.NORTH);
         navigationAndSpeech.add(speech, BorderLayout.SOUTH);
         lookupControls.add(navigationAndSpeech, BorderLayout.SOUTH); p.add(lookupControls, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(details);
         scroll.setBorder(null); scroll.setOpaque(false); scroll.getViewport().setOpaque(false);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setUnitIncrement(20); p.add(scroll, BorderLayout.CENTER);
+        scroll.getVerticalScrollBar().setUnitIncrement(20);
+        definitionPanel.add(scroll, "full");
+        definitionPanel.add(compactDefinitions, "compact");
+        p.add(definitionPanel, BorderLayout.CENTER);
         return p;
     }
 
@@ -332,7 +391,8 @@ final class MainWindow extends JFrame {
         undoFavorite.setBorder(new EmptyBorder(3, 7, 3, 7));
         undoFavorite.setVisible(false);
         undoFavorite.addActionListener(e -> restoreFavorite(lastUnfavoritedWord));
-        statusRow.add(undoFavorite, BorderLayout.EAST); p.add(statusRow, BorderLayout.NORTH);
+        fullStatusActions.add(undoFavorite, BorderLayout.CENTER);
+        statusRow.add(fullStatusActions, BorderLayout.EAST); p.add(statusRow, BorderLayout.NORTH);
         p.add(footer, BorderLayout.SOUTH);
         return p;
     }
@@ -441,6 +501,7 @@ final class MainWindow extends JFrame {
     }
 
     private void renderWord() {
+        compactDefinitions.showWord(current);
         JPanel body = Theme.panel(null); body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         favoriteButton = Theme.button(favorites.contains(current.word()) ? "已收藏" : "收藏", false);
         favoriteButton.setToolTipText("取消收藏会保留个人例句，可撤销或稍后恢复"); favoriteButton.addActionListener(e -> toggleFavorite());
@@ -482,6 +543,7 @@ final class MainWindow extends JFrame {
     }
 
     private void showEmpty(String title, String description, List<String> suggestions) {
+        compactDefinitions.showText(title, description);
         Theme.Card card = new Theme.Card(null); card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS)); Theme.pad(card, 35, 24, 35, 24);
         JLabel heading = Theme.label(title, 23, Theme.INK); heading.setAlignmentX(Component.LEFT_ALIGNMENT); card.add(heading);
         card.add(Box.createVerticalStrut(18)); card.add(Theme.text(description, 14, Theme.MUTED, 340));
@@ -723,7 +785,8 @@ final class MainWindow extends JFrame {
         return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
     private void showAbout() {
-        String info = "词巢 0.7.5\n\n" +
+        String info = "词巢 0.7.6\n\n" +
+                "顶部「简洁模式 / 完整模式」可切换窗口。简洁模式只展示单词与词库中的完整中文释义，长内容可滚动查看。\n两种模式共用查询、历史、置顶和复制查词设置；切换前保存个人例句。\n\n" +
                 "手动输入单词或短语，或在其他软件中复制英文内容（最多 8 词 / 120 字符）。\n支持连字符、撇号与首尾标点；多行、网址、邮箱、中文和代码样式内容不触发复制查询。\n先查原词，再整理空白与标点；未命中时仅使用 ECDICT 明确记录的词形。\n唯一原形会标明「按原形查询」，多个原形请从候选条手动选择。\n复制查词不会抢焦点，可随时用顶部按钮暂停；未命中保留当前词条。\n\n" +
                 "关闭时可选择后台运行或退出；顶部「设置」可更改记住的选择。\n托盘图标可能收在右下角的小箭头中，双击即可显示窗口。\n再次打开 EXE 也可唤回窗口；右键托盘菜单可彻底退出。\n\n" +
                 "释义来自 ECDICT 离线词库（MIT）。\n部分词条缺音标或英文释义；词形、释义可能有疏漏。\n个人例句自动保存在本机，取消收藏仍保留，可从生词本恢复。\n查词历史可选保留最近 50 或 100 个词，可清空；所有查询在本机完成，不调用网络或 AI 服务。\n\n" +
